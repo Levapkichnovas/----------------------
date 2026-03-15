@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Обучение СЭД | База знаний</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <header class="header">
+        <div class="container header-flex">
+            <div class="logo">ЭКОСИСТЕМА<span>СЭД</span></div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <h1>Ваш быстрый старт в новой СЭД</h1>
+            <p>Изучите систему в удобном для вас темпе.</p>
+        </section>
+
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Поиск по урокам...">
+        </div>
+
+        <section class="course-list">
+            {% for lesson in lessons %}
+            <div class="lesson-card" data-search="{{ lesson.title | lower }} {{ lesson.description | lower }}">
+                <div class="lesson-header" onclick="toggleLesson(this)">
+                    <div class="lesson-info">
+                        <span class="lesson-index">{{ loop.index }}</span>
+                        <div>
+                            <h3>{{ lesson.title }}</h3>
+                            <span class="duration">{{ lesson.duration }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="lesson-body">
+                    <div class="video-container">
+                        <div class="description-box">
+                            <p>{{ lesson.description }}</p>
+                            
+                            {% if lesson.timecodes %}
+                            <div class="timecodes">
+                                <span class="timecodes-title">Перейти к моменту:</span>
+                                {% for tc in lesson.timecodes %}
+                                <button class="timecode-btn" data-time="{{ tc.time }}">{{ tc.label }}</button>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            
+                        </div>
+                        <div class="video-player">
+                            <video controls preload="metadata">
+                                <source src="/{{ lesson.video_path }}" type="video/mp4">
+                            </video>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p style="text-align: center; color: #94a3b8;">Уроки пока не добавлены. Зайдите в <a href="/admin">Админку</a>.</p>
+            {% endfor %}
+        </section>
+    </main>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

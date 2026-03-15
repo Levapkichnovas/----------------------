@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка | Управление курсом</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 40px; color: #1e293b; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1 { font-size: 22px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; color: #0f172a; }
+        
+        .load-section { background: #e0f2fe; border: 1px dashed #38bdf8; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .load-section input[type="file"] { margin-top: 10px; font-size: 14px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #475569; font-size: 14px; }
+        input[type="text"], input[type="number"], textarea, input[type="file"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit; }
+        input[type="file"] { background: #fff; cursor: pointer; }
+        
+        .hint { font-size: 12px; color: #64748b; margin-top: 5px; margin-bottom: 10px; display: block; }
+        .current-video-hint { background: #fffbeb; color: #b45309; padding: 8px; border-radius: 6px; font-size: 13px; margin-bottom: 10px; border: 1px solid #fde68a; }
+
+        button { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:hover { background: #2563eb; }
+        
+        #cancelEditBtn { background: #94a3b8; display: none; margin-left: 10px; }
+        #cancelEditBtn:hover { background: #64748b; }
+
+        .timecode-block { background: #f8fafc; padding: 15px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 15px; }
+        .timecode-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .timecode-row input[type="number"] { width: 120px; }
+        .remove-tc-btn { background: #ef4444; padding: 8px 12px; font-size: 12px; }
+        .remove-tc-btn:hover { background: #dc2626; }
+        
+        .btn-success { background: #10b981; margin-top: 30px; width: 100%; font-size: 16px; padding: 15px; }
+        .btn-success:hover { background: #059669; }
+        
+        .lesson-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .lesson-actions { display: flex; gap: 10px; }
+        .edit-btn { background: #f59e0b; padding: 8px 15px; }
+        .edit-btn:hover { background: #d97706; }
+        .delete-btn { background: #ef4444; padding: 8px 15px; }
+        .delete-btn:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="load-section">
+        <h1 style="border:none; margin:0 0 10px 0; color:#0369a1; font-size: 18px;">🔄 Шаг 1. Загрузить текущий курс</h1>
+        <label>Выберите файл <b>config.js</b> из папки вашего сайта, чтобы редактировать его:</label>
+        <input type="file" id="configFileLoader" accept=".js" onchange="loadExistingConfig(event)">
+    </div>
+
+    <h1 id="formTitle">Шаг 2. Добавить новый урок</h1>
+    
+    <div class="form-group">
+        <label>Название урока</label>
+        <input type="text" id="lessonTitle" placeholder="Например: Создание отчета">
+    </div>
+
+    <div class="form-group">
+        <label>Длительность и уровень</label>
+        <input type="text" id="lessonDuration" placeholder="Например: 15 минут • Базовый">
+    </div>
+
+    <div class="form-group">
+        <label>Описание</label>
+        <textarea id="lessonDesc" rows="3" placeholder="О чем это видео?"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label>Выберите видеофайл</label>
+        <div id="currentVideoHint" class="current-video-hint" style="display: none;">
+            Текущее видео: <b id="currentVideoName"></b> <br>(Выберите новый файл только если хотите заменить старое видео)
+        </div>
+        <span class="hint">⚠️ Не забудьте скопировать этот же файл в папку <b>video</b> вашего сайта!</span>
+        <input type="file" id="lessonVideoFile" accept="video/mp4,video/x-m4v,video/*">
+    </div>
+
+    <div class="timecode-block">
+        <label>Таймкоды (Навигация по видео)</label>
+        <div id="timecodesContainer">
+            <div class="timecode-row">
+                <input type="number" class="tc-time" placeholder="Секунды (напр. 120)">
+                <input type="text" class="tc-label" placeholder="Название (напр. Вход)">
+                <button type="button" class="remove-tc-btn" onclick="this.parentElement.remove()">❌</button>
+            </div>
+        </div>
+        <button type="button" onclick="addTimecodeRow()" style="background: #64748b; font-size: 12px; padding: 5px 10px; margin-top: 5px;">+ Добавить еще таймкод</button>
+    </div>
+
+    <div>
+        <button id="saveBtn" onclick="saveLesson()">+ Сохранить урок в список</button>
+        <button id="cancelEditBtn" onclick="cancelEdit()">Отменить редактирование</button>
+    </div>
+
+    <h1 style="margin-top: 40px;">Шаг 3. Список всех уроков</h1>
+    <div id="lessonsList">
+        <p style="color: #94a3b8; font-size: 14px;">Пока нет добавленных уроков.</p>
+    </div>
+
+    <button class="btn-success" onclick="exportConfig()">💾 Шаг 4. Сохранить config.js</button>
+</div>
+
+<script>
+    let lessons = [];
+    let editingIndex = -1; // -1 означает, что мы создаем новый урок, а не редактируем старый
+
+    // --- ЗАГРУЗКА КОНФИГА ---
+    function loadExistingConfig(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            try {
+                // Очищаем служебный текст, чтобы оставить только чистые данные
+                const jsonString = content.replace('const COURSE_DATA = ', '').replace(/;\s*$/, '');
+                lessons = JSON.parse(jsonString);
+                renderList();
+                alert('Уроки успешно загружены! Теперь вы можете их редактировать.');
+            } catch (error) {
+                alert('Ошибка чтения файла. Убедитесь, что это правильный config.js');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // --- ТАЙМКОДЫ ---
+    function addTimecodeRow(time = '', label = '') {
+        const container = document.getElementById('timecodesContainer');
+        const row = document.createElement('div');
+        row.className = 'timecode-row';
+        row.innerHTML = `
+            <input type="number" class="tc-time" placeholder="Секунды" value="${time}">
+            <input type="text" class="tc-label" placeholder="Название" value="${label}">
+            <button type="button" class="remove-tc-btn" onclick="this.parentElement.remove()">❌</button>
+        `;
+        container.appendChild(row);
+    }
+
+    // --- СОХРАНЕНИЕ / ОБНОВЛЕНИЕ УРОКА ---
+    function saveLesson() {
+        const title = document.getElementById('lessonTitle').value;
+        const duration = document.getElementById('lessonDuration').value;
+        const desc = document.getElementById('lessonDesc').value;
+        const videoFileInput = document.getElementById('lessonVideoFile');
+
+        if(!title) {
+            alert('Заполните название урока!');
+            return;
+        }
+
+        let videoPath = "";
+        
+        // Если выбрали новый файл
+        if(videoFileInput.files.length > 0) {
+            videoPath = "video/" + videoFileInput.files[0].name;
+        } 
+        // Если мы редактируем и НЕ выбрали новый файл - оставляем старый
+        else if (editingIndex > -1) {
+            videoPath = lessons[editingIndex].videoPath;
+        } 
+        // Если создаем новый и не выбрали видео
+        else {
+            alert('Выберите видеофайл!');
+            return;
+        }
+
+        let timecodes = [];
+        const timeInputs = document.querySelectorAll('.tc-time');
+        const labelInputs = document.querySelectorAll('.tc-label');
+        
+        for(let i = 0; i < timeInputs.length; i++) {
+            if(timeInputs[i].value && labelInputs[i].value) {
+                timecodes.push({
+                    time: parseInt(timeInputs[i].value),
+                    label: labelInputs[i].value
+                });
+            }
+        }
+
+        if (editingIndex > -1) {
+            // Обновляем существующий
+            lessons[editingIndex].title = title;
+            lessons[editingIndex].duration = duration;
+            lessons[editingIndex].description = desc;
+            lessons[editingIndex].videoPath = videoPath;
+            lessons[editingIndex].timecodes = timecodes;
+            alert('Изменения сохранены!');
+        } else {
+            // Создаем новый
+            const newId = lessons.length > 0 ? Math.max(...lessons.map(l => l.id)) + 1 : 1;
+            lessons.push({
+                id: newId,
+                title: title,
+                duration: duration,
+                description: desc,
+                videoPath: videoPath,
+                timecodes: timecodes
+            });
+        }
+
+        cancelEdit(); // Сбрасываем форму
+        renderList();
+    }
+
+    // --- РЕДАКТИРОВАНИЕ УРОКА (Загрузка в форму) ---
+    function editLesson(index) {
+        editingIndex = index;
+        const lesson = lessons[index];
+
+        document.getElementById('formTitle').innerText = '✏️ Редактирование урока: ' + lesson.title;
+        document.getElementById('lessonTitle').value = lesson.title;
+        document.getElementById('lessonDuration').value = lesson.duration || '';
+        document.getElementById('lessonDesc').value = lesson.description || '';
+        
+        // Показываем подсказку о текущем видео
+        document.getElementById('currentVideoHint').style.display = 'block';
+        document.getElementById('currentVideoName').innerText = lesson.videoPath;
+
+        // Заполняем таймкоды
+        const container = document.getElementById('timecodesContainer');
+        container.innerHTML = '';
+        if (lesson.timecodes && lesson.timecodes.length > 0) {
+            lesson.timecodes.forEach(tc => addTimecodeRow(tc.time, tc.label));
+        } else {
+            addTimecodeRow(); // Пустая строка, если таймкодов не было
+        }
+
+        // Меняем кнопки
+        document.getElementById('saveBtn').innerText = '💾 Сохранить изменения';
+        document.getElementById('saveBtn').style.background = '#f59e0b';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' }); // Скроллим наверх к форме
+    }
+
+    // --- ОТМЕНА РЕДАКТИРОВАНИЯ ---
+    function cancelEdit() {
+        editingIndex = -1;
+        document.getElementById('formTitle').innerText = 'Шаг 2. Добавить новый урок';
+        document.getElementById('lessonTitle').value = '';
+        document.getElementById('lessonDuration').value = '';
+        document.getElementById('lessonDesc').value = '';
+        document.getElementById('lessonVideoFile').value = '';
+        
+        document.getElementById('currentVideoHint').style.display = 'none';
+        
+        document.getElementById('timecodesContainer').innerHTML = '';
+        addTimecodeRow(); // Возвращаем одну пустую строку
+
+        document.getElementById('saveBtn').innerText = '+ Сохранить урок в список';
+        document.getElementById('saveBtn').style.background = '#3b82f6';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    // --- ОТРИСОВКА СПИСКА ---
+    function renderList() {
+        const list = document.getElementById('lessonsList');
+        if(lessons.length === 0) {
+            list.innerHTML = '<p style="color: #94a3b8; font-size: 14px;">Пока нет добавленных уроков.</p>';
+            return;
+        }
+        
+        list.innerHTML = '';
+        lessons.forEach((lesson, index) => {
+            list.innerHTML += `
+                <div class="lesson-item">
+                    <div>
+                        <strong>${index + 1}. ${lesson.title}</strong><br>
+                        <span style="font-size: 13px; color: #64748b;">Файл: ${lesson.videoPath} | Таймкодов: ${lesson.timecodes ? lesson.timecodes.length : 0}</span>
+                    </div>
+                    <div class="lesson-actions">
+                        <button class="edit-btn" onclick="editLesson(${index})">✏️ Изменить</button>
+                        <button class="delete-btn" onclick="removeLesson(${index})">Удалить</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // --- УДАЛЕНИЕ УРОКА ---
+    function removeLesson(index) {
+        if(confirm('Вы уверены, что хотите удалить этот урок?')) {
+            if (editingIndex === index) cancelEdit(); // Если удаляем тот, который сейчас редактируем
+            lessons.splice(index, 1);
+            renderList();
+        }
+    }
+
+    // --- УМНОЕ СОХРАНЕНИЕ В ФАЙЛ ---
+    async function exportConfig() {
+        if(lessons.length === 0) {
+            alert('Список уроков пуст. Добавьте хотя бы один урок.');
+            return;
+        }
+
+        const fileContent = "const COURSE_DATA = " + JSON.stringify(lessons, null, 4) + ";";
+
+        try {
+            // Проверяем, поддерживает ли браузер умное сохранение (Chrome, Edge, Yandex)
+            if (window.showSaveFilePicker) {
+                // Открываем окно сохранения
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: 'config.js',
+                    types: [{
+                        description: 'JavaScript File',
+                        accept: {'text/javascript': ['.js']},
+                    }],
+                });
+                
+                // Перезаписываем выбранный файл
+                const writable = await handle.createWritable();
+                await writable.write(fileContent);
+                await writable.close();
+                
+                alert('✅ Успешно! Файл config.js обновлен в вашей папке.');
+            } else {
+                // Запасной вариант для старых браузеров (или Safari/Firefox), который скачивает в "Загрузки"
+                const blob = new Blob([fileContent], { type: "text/javascript" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "config.js";
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        } catch (err) {
+            // Если пользователь нажал "Отмена" в окне сохранения, ничего не делаем
+            if (err.name !== 'AbortError') {
+                console.error(err);
+                alert('Произошла ошибка при сохранении файла.');
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
